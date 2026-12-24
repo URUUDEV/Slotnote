@@ -29,4 +29,10 @@ Self-service studios sign in with a phone number and password. Registration chec
 
 The owner can paste a price list and review the proposed names, prices and durations before the draft is added to their menu. Missing fields stay blank. Publish continues to use the existing server-side signup validation.
 
-To enable AI extraction, add a server-only `OPENAI_API_KEY` in Vercel. `SLOTNOTE_IMPORT_MODEL` optionally overrides the default `gpt-5-mini`. Without the key, or if the request fails, the browser extracts explicitly listed details locally. Keep client details out of pasted lists. Pasted source text is not saved to the studio record.
+To enable AI extraction, import `automation/n8n-menu-import.json` into n8n and attach two **Header Auth** credentials:
+
+1. On **Slotnote webhook**, use header name `X-Slotnote-Webhook-Token` and a private random token.
+2. On **Extract services**, use header name `Authorization` and value `Bearer <OpenAI API key>`. Keep that key in n8n credentials.
+3. Publish the workflow. In Vercel Production set `N8N_MENU_WEBHOOK_URL` to the Webhook node’s HTTPS **Production URL** and set the same private token in `N8N_MENU_WEBHOOK_TOKEN` as a Secret. Redeploy.
+
+The workflow receives text and returns a JSON object with a `services` array of `name`, `price`, and `minutes`. Without webhook configuration, or when the webhook fails, the browser extracts explicitly listed details locally. Keep customer information out of pastes. Source text is not saved to the studio record.

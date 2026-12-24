@@ -4,7 +4,7 @@ import * as whatsapp from '../lib/messages.js';
 
 import {vendors,firstVendor} from '../public/catalog.js';
 import {signup,validSlug} from '../lib/signup.js';
-import {modelDraft} from '../lib/menu-import.js';
+import {importerConfigured,modelDraft} from '../lib/menu-import.js';
 import {matchesPassword,newPassword} from '../lib/password.js';
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
@@ -64,7 +64,7 @@ export function makeHandler(getStore=durable.forVendor,wa=whatsapp){
     const b=req.body||{},op=b.op;
     if(op==='import-menu'){
       assert(typeof b.text==='string'&&b.text.trim()&&b.text.length<=4000,400,'Paste up to 4,000 characters of service details.');
-      if(!process.env.OPENAI_API_KEY)return res.status(200).json({mode:'listed'});
+      if(!importerConfigured())return res.status(200).json({mode:'listed'});
       const ip=hash(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'');
       await getStore('import-limits').change(db=>{rate(db,'menu:'+ip,8,3600000);rate(db,'all',100,3600000)});
       try{

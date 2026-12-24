@@ -10,12 +10,20 @@ test('lists preserve quoted prices and require review of absent or unsupported d
   {name:'Fade',price:180,minutes:60},{name:'Short cut',price:40,minutes:null}
  ]);
 });
-test('configured model returns a constrained editable draft',async()=>{
- const result=await modelDraft('Beard trim K70',{key:'fixture',fetcher:async(url,req)=>{
-  const body=JSON.parse(req.body);
-  assert.equal(body.store,false);assert.equal(body.text.format.strict,true);
-  return Response.json({output:[{content:[{type:'output_text',text:'{"services":[{"name":"Beard trim","price":70,"minutes":null}]}'}]}]});
+test('n8n receives only the text and a server credential',async()=>{
+ const result=await modelDraft('Beard trim K70',{url:'https://fixture.invalid/webhook/menu',token:'fixture',fetcher:async(url,req)=>{
+  assert.equal(url,'https://fixture.invalid/webhook/menu');
+  assert.equal(req.headers['X-Slotnote-Webhook-Token'],'fixture');
+  assert.equal(req.redirect,'error');
+  assert.deepEqual(JSON.parse(req.body),{text:'Beard trim K70'});
+  return Response.json({services:[{name:'Beard trim',price:70,minutes:null}]});
  }});
  assert.deepEqual(result,[{name:'Beard trim',price:70,minutes:null}]);
- assert.equal(await modelDraft('Beard trim K70',{key:''}),null);
+ assert.equal(await modelDraft('Beard trim K70',{url:'',token:''}),null);
+});
+test('invalid or failed n8n responses cannot become menu drafts',async()=>{
+ const config={url:'https://fixture.invalid/webhook/menu',token:'fixture'};
+ await assert.rejects(modelDraft('cut',{...config,fetcher:async()=>Response.json({ok:true})}));
+ await assert.rejects(modelDraft('cut',{...config,url:'http://fixture.invalid'}));
+ await assert.rejects(modelDraft('cut',{...config,fetcher:async()=>new Response('',{status:503})}));
 });
