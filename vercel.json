@@ -1,0 +1,39 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "crons": [
+    {
+      "path": "/api/dispatch",
+      "schedule": "15 7 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/book/:vendor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/owner/:vendor",
+      "destination": "/index.html"
+    }
+  ]
+}
