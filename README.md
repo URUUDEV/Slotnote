@@ -24,3 +24,9 @@ Rey’s uses `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_S
 Share `/signup`. An owner chooses a unique public slug, daily hours (Zambia time), services, prices, durations and a deposit. Publishing creates a private studio record and owner account in one conditional write. The owner receives their booking link and private dashboard link. Existing pilot slugs remain reserved.
 
 Self-service studios sign in with a phone number and password. Registration checks a WhatsApp code when Twilio Verify is configured; otherwise the number is stored as unverified. Appointment updates appear in the customer receipt and owner diary. Automatic messaging and payment collection are separate from this release.
+
+### Paste a service list during signup
+
+The owner can paste a price list and review the proposed names, prices and durations before the draft is added to their menu. Missing fields stay blank. Publish continues to use the existing server-side signup validation.
+
+To enable AI extraction, add a server-only `OPENAI_API_KEY` in Vercel. `SLOTNOTE_IMPORT_MODEL` optionally overrides the default `gpt-5-mini`. Without the key, or if the request fails, the browser extracts explicitly listed details locally. Keep client details out of pasted lists. Pasted source text is not saved to the studio record.

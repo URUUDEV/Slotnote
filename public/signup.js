@@ -1,3 +1,4 @@
+import {extractListedServices} from '/menu-import.js';
 const el=id=>document.getElementById(id);
 const form=el('setup'),panels=[...form.querySelectorAll('fieldset')];
 const key=crypto.randomUUID();
@@ -10,9 +11,10 @@ function preview(){
  const lines=menu().filter(s=>s.name).map(s=>{const p=document.createElement('p'),price=document.createElement('b');price.textContent='K'+s.price;p.append(s.name,price);return p});
  el('preview-menu').replaceChildren(...lines);el('preview-hours').textContent='Daily · '+el('open').value+'–'+el('close').value;el('preview-deposit').textContent=Number(el('deposit').value)?'K'+el('deposit').value+' deposit':'No deposit required';
 }
-function addService(){
- const rows=el('services');rows.append(el('service-template').content.cloneNode(true));
- const row=rows.lastElementChild;row.querySelector('.remove').onclick=()=>{row.remove();refreshRows();preview()};
+function addService(target=el('services'),draft=null){
+ const rows=target;rows.append(el('service-template').content.cloneNode(true));
+ const row=rows.lastElementChild;if(draft){row.querySelector('.service-name').value=draft.name;row.querySelector('.price').value=draft.price??'';row.querySelector('.duration').value=draft.minutes??''}
+ row.querySelector('.remove').onclick=()=>{row.remove();refreshRows();preview();if(!el('draft-rows').children.length)el('review-draft').hidden=true};
  refreshRows();return row;
 }
 function refreshRows(){const rows=el('services').children;for(const row of rows)row.querySelector('.remove').hidden=rows.length===1;el('add-service').disabled=rows.length>=20}
@@ -25,6 +27,7 @@ function show(i){
 function valid(){
  for(const node of panels[step].querySelectorAll('input,select'))if(!node.closest('[hidden]')&&!node.reportValidity())return false;
  if(step===1){
+  if(!el('review-draft').hidden){el('import-status').textContent='Add your reviewed services, or remove the draft rows first.';el('import-status').scrollIntoView({block:'nearest'});return false}
   const span=minutes(el('close').value)-minutes(el('open').value);
   if(span<=0||menu().some(s=>s.minutes>span))throw Error('Each service must fit within your opening hours.');
   if(menu().some(s=>s.price<Number(el('deposit').value)))throw Error('Your deposit cannot exceed a service price.');
@@ -55,5 +58,36 @@ form.onsubmit=async e=>{
   if(data.needsCode){verifying=true;el('verify-field').hidden=false;el('otp').required=true;el('continue').textContent='Verify and publish';el('otp').focus();return}
   if(data.created)success(slug);
  }catch(err){el('issue').textContent=err.message}finally{busy=false;el('continue').disabled=false;el('back').disabled=false}
+};
+el('draft-menu').onclick=async()=>{
+ const text=el('menu-text').value.trim(),status=el('import-status');
+ if(!text){status.textContent='Paste a service list first.';return}
+ el('draft-menu').disabled=true;el('review-draft').hidden=true;status.textContent='Reading your service list…';
+ try{
+   let result={mode:'listed'};
+   try{
+     const response=await fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json','x-reys-client':'1'},body:JSON.stringify({op:'import-menu',text})});
+     if(response.ok)result=await response.json();
+   }catch{}
+   const draft=result.mode==='ai'?result.services:extractListedServices(text);
+   el('draft-rows').replaceChildren();
+   for(const row of draft)addService(el('draft-rows'),row);
+   el('review-draft').hidden=!draft.length;
+   status.textContent=draft.length?(result.mode==='ai'?'AI draft ready.':'Drafted from listed details.'):'No services found. Try one service per line with its price in K, or add it manually.';
+ }finally{el('draft-menu').disabled=false}
+};
+el('use-draft').onclick=()=>{
+ const incoming=[...el('draft-rows').children],current=[...el('services').children];
+ if(!incoming.length)return;
+ for(const row of incoming)for(const input of row.querySelectorAll('input,select'))if(!input.reportValidity())return;
+ const blank=current.length===1&&!current[0].querySelector('.service-name').value&&!current[0].querySelector('.price').value;
+ if(incoming.length+(blank?0:current.length)>20){el('import-status').textContent='You can add up to 20 services. Remove some items before continuing.';return}
+ if(blank)current[0].remove();
+ for(const row of incoming){
+   const name=row.querySelector('.service-name').value.trim();
+   if(name)addService(el('services'),{name,price:row.querySelector('.price').value,minutes:row.querySelector('.duration').value});
+ }
+ if(!el('services').children.length)addService();
+ el('draft-rows').replaceChildren();el('review-draft').hidden=true;el('import-status').textContent='Reviewed services added to your menu.';preview();
 };
 addService();preview();show(0);el('continue').disabled=false;

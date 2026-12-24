@@ -4,6 +4,7 @@ import * as whatsapp from '../lib/messages.js';
 
 import {vendors,firstVendor} from '../public/catalog.js';
 import {signup,validSlug} from '../lib/signup.js';
+import {modelDraft} from '../lib/menu-import.js';
 import {matchesPassword,newPassword} from '../lib/password.js';
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
@@ -61,8 +62,18 @@ export function makeHandler(getStore=durable.forVendor,wa=whatsapp){
     const origin=req.headers.origin;
     assert(!origin||new URL(origin).host===req.headers.host,403,'Open the booking website.');
     const b=req.body||{},op=b.op;
+    if(op==='import-menu'){
+      assert(typeof b.text==='string'&&b.text.trim()&&b.text.length<=4000,400,'Paste up to 4,000 characters of service details.');
+      if(!process.env.OPENAI_API_KEY)return res.status(200).json({mode:'listed'});
+      const ip=hash(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'');
+      await getStore('import-limits').change(db=>{rate(db,'menu:'+ip,8,3600000);rate(db,'all',100,3600000)});
+      try{
+        const safe=b.text.replace(/\b[^\s@]+@[^\s@]+\.[^\s@]+\b/g,'[email]').replace(/(?:\+?260|0)(?:[ \-]?\d){9}\b/g,'[phone]');
+        return res.status(200).json({mode:'ai',services:await modelDraft(safe)});
+      }catch{return res.status(200).json({mode:'listed'});}
+    }
     const slug=b.vendor===undefined?firstVendor:b.vendor;
-    assert(validSlug(slug)&&slug!=='signup-limits',404,'Unknown studio.');
+    assert(validSlug(slug)&&!['signup-limits','import-limits'].includes(slug),404,'Unknown studio.');
     const store=getStore(slug);
     const sessionCookie=slug===firstVendor?'__Host-reys_owner':'__Host-slotnote_'+slug;
     const cookie=(value,seconds)=>res.setHeader('Set-Cookie',sessionCookie+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds);

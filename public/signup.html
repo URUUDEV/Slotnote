@@ -12,6 +12,11 @@
 </fieldset>
 <fieldset data-step="1" hidden><legend class="visually">Services and hours</legend>
 <div class="fields"><label>Open daily at<input type="time" id="open" required value="09:00" step="1800"></label><label>Close daily at<input type="time" id="close" required value="17:00" step="1800"></label></div>
+<details class="import-menu" open><summary>Import a price list</summary>
+<label>Paste your price list or WhatsApp message<textarea id="menu-text" rows="4" maxlength="4000" placeholder="Classic cut — K120 (30 min)"></textarea></label>
+<p class="sub">Paste service details only. Remove client names and contact details.</p>
+<button type="button" id="draft-menu">Draft services</button><p id="import-status" class="sub" role="status"></p>
+<div id="review-draft" hidden><h3>Review the service draft</h3><p class="sub">Fill in missing prices and durations. You can edit or remove any item.</p><div id="draft-rows"></div><button type="button" id="use-draft">Add reviewed services</button></div></details>
 <div id="services"></div><button type="button" id="add-service">+ Add a service</button>
 <label>Deposit per appointment (K)<input id="deposit" type="number" required value="0" min="0" max="1000000" step="1"></label><p class="sub">Choose 0 to accept bookings without a deposit.</p>
 </fieldset>
@@ -29,4 +34,4 @@
 <div class="actions"><a class="btn action-link" id="owner">Open my dashboard →</a><a id="preview">View booking page</a></div><p class="sub" id="saved"></p>
 </div></section>
 <aside class="studio-preview" aria-label="Booking page preview"><p class="ey">Your booking page</p><div class="preview-mark" id="mark">S</div><h2 id="preview-name">Your studio</h2><p id="preview-location"></p><hr class="rule"><div id="preview-menu"></div><p id="preview-hours"></p><p class="sub" id="preview-deposit"></p></aside>
-</main><template id="service-template"><div class="service-entry"><label>Service name<input class="service-name" required maxlength="70" placeholder="e.g. Classic cut"></label><div class="fields"><label>Price (K)<input type="number" class="price" min="1" max="1000000" step="1" required></label><label>Duration<select class="duration"><option value="30">30 min</option><option value="60">1 hour</option><option value="90">1 hr 30 min</option><option value="120">2 hours</option><option value="150">2 hr 30 min</option><option value="180">3 hours</option></select></label></div><button type="button" class="link remove">Remove service</button></div></template><script type="module" src="/signup.js"></script></body></html>
+</main><template id="service-template"><div class="service-entry"><label>Service name<input class="service-name" required maxlength="70" placeholder="e.g. Classic cut"></label><div class="fields"><label>Price (K)<input type="number" class="price" min="1" max="1000000" step="1" required></label><label>Duration<select class="duration" required><option value="">Choose duration</option><option value="30">30 min</option><option value="60">1 hour</option><option value="90">1 hr 30 min</option><option value="120">2 hours</option><option value="150">2 hr 30 min</option><option value="180">3 hours</option></select></label></div><button type="button" class="link remove">Remove service</button></div></template><script type="module" src="/signup.js"></script></body></html>
