@@ -19,6 +19,8 @@ The server needs `BLOB_READ_WRITE_TOKEN`. Owner invitation URLs carry a random s
 
 Rey’s uses `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_WHATSAPP_FROM`, and `TWILIO_BOOKING_CONTENT_SID`. Its WhatsApp-approved booking template takes reference, status, date, time and services in that order. Customer notifications require opt-in. `CRON_SECRET` protects the scheduled message-queue retry endpoint. The original root booking URL and owner invitation continue to resolve to Rey’s workspace.
 
-## Onboard the next studio
+## Self-service studio registration
 
-Add its verified business details and service menu to `public/catalog.js`. Use a permanent URL slug and preserve existing service indexes. Configure its private invitation hash, confirm its message sender and template suit the business, then test enrollment, a booking request, confirmation and cancellation from separate devices before sharing the public link. Customer-facing pages only show the selected studio.
+Share `/signup`. An owner chooses a unique public slug, daily hours (Zambia time), services, prices, durations and a deposit. Publishing creates a private studio record and owner account in one conditional write. The owner receives their booking link and private dashboard link. Existing pilot slugs remain reserved.
+
+Self-service studios sign in with a phone number and password. Registration checks a WhatsApp code when Twilio Verify is configured; otherwise the number is stored as unverified. Appointment updates appear in the customer receipt and owner diary. Automatic messaging and payment collection are separate from this release.

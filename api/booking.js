@@ -3,6 +3,7 @@ import * as durable from '../lib/store.js';
 import * as whatsapp from '../lib/messages.js';
 
 import {vendors,firstVendor} from '../public/catalog.js';
+import {signup,validSlug} from '../lib/signup.js';
 import {matchesPassword,newPassword} from '../lib/password.js';
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
@@ -61,24 +62,33 @@ export function makeHandler(getStore=durable.forVendor,wa=whatsapp){
     assert(!origin||new URL(origin).host===req.headers.host,403,'Open the booking website.');
     const b=req.body||{},op=b.op;
     const slug=b.vendor===undefined?firstVendor:b.vendor;
-    assert(typeof slug==='string'&&Object.hasOwn(vendors,slug),404,'Unknown studio.');
-    const vendor=vendors[slug],store=getStore(slug);
+    assert(validSlug(slug)&&slug!=='signup-limits',404,'Unknown studio.');
+    const store=getStore(slug);
     const sessionCookie=slug===firstVendor?'__Host-reys_owner':'__Host-slotnote_'+slug;
-    const available=()=>vendor.test||wa.configured();
-    const inviteHash=slug===firstVendor?process.env.OWNER_INVITE_HASH:process.env['INVITE_'+slug.toUpperCase().replaceAll('-','_')];
     const cookie=(value,seconds)=>res.setHeader('Set-Cookie',sessionCookie+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds);
+    if(op==='signup'){
+      const result=await signup({b,slug,store,limits:getStore('signup-limits'),wa,num:phone(b.phone),ip:hash(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||''),rate});
+      if(result.token)cookie(result.token,604800);
+      return res.status(200).json({created:!!result.created,needsCode:!!result.needsCode});
+    }
+    const vendor=Object.hasOwn(vendors,slug)?vendors[slug]:(await store.snapshot()).state.profile;
+    assert(vendor,404,'Unknown studio.');
+    const passwordAccess=vendor.test||vendor.selfService;
+    const available=()=>passwordAccess||wa.configured();
+    const inviteHash=slug===firstVendor?process.env.OWNER_INVITE_HASH:process.env['INVITE_'+slug.toUpperCase().replaceAll('-','_')];
     const checkOwner=db=>assert(canSee(db,req,sessionCookie),401,'Sign in to the owner dashboard.');
     const ready=()=>assert(available(),503,'WhatsApp setup is in progress. Online booking opens after the studio connects its sender.');
     const uuid=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value);
     let out={};
     if(op==='status'){
       const {state}=await store.snapshot();
-      out={ready:available()&&Boolean(state.owner),loginReady:vendor.test||wa.verifyReady(),enrolled:Boolean(state.owner)};
-    }else if(op==='test-access'){
-      assert(vendor.test,403,'Use WhatsApp verification for this studio.');
+      out={profile:vendor,ready:available()&&Boolean(state.owner),loginReady:!!passwordAccess||wa.verifyReady(),enrolled:Boolean(state.owner)};
+    }else if(op==='test-access'||op==='password-login'){
+      assert(passwordAccess,403,'Use WhatsApp verification for this studio.');
       const num=phone(b.phone),pass=b.password;
       assert(num&&typeof pass==='string'&&pass.length>=12&&pass.length<=128,400,'Enter a contact number and a password of 12 to 128 characters.');
       const enrolling=Boolean(b.invite);
+      assert(!enrolling||vendor.test,403,'Sign in with your studio password.');
       const token=randomBytes(32).toString('base64url');
       const authorizeInvite=db=>!db.owner&&typeof b.invite==='string'&&hash(b.invite)===inviteHash;
       const {state}=await store.snapshot();
@@ -99,7 +109,7 @@ export function makeHandler(getStore=durable.forVendor,wa=whatsapp){
       });
       cookie(token,604800);out={ready:true};
     }else if(op==='code'){
-      assert(!vendor.test,400,'Use the test studio sign-in.');
+      assert(!passwordAccess,400,'Use the test studio sign-in.');
       const enrolling=Boolean(b.invite),num=phone(b.phone),challenge=randomBytes(24).toString('hex');
       assert(num,400,'Enter a valid WhatsApp number including the country code.');
       const allowed=db=>enrolling
@@ -121,7 +131,7 @@ export function makeHandler(getStore=durable.forVendor,wa=whatsapp){
       }
       out={challenge};
     }else if(op==='login'){
-      assert(!vendor.test,400,'Use the test studio sign-in.');
+      assert(!passwordAccess,400,'Use the test studio sign-in.');
       assert(wa.verifyReady(),503,'Twilio verification is unavailable.');
       assert(typeof b.code==='string'&&/^\d{4,10}$/.test(b.code),400,'Enter the verification code from WhatsApp.');
       const valid=otp=>otp&&otp.sid&&otp.challenge===b.challenge&&otp.until>Date.now();
@@ -185,10 +195,10 @@ export function makeHandler(getStore=durable.forVendor,wa=whatsapp){
           if(op==='update'){row=previous;Object.assign(row,details,{version:row.version+1})}
           else{row={...details,id:'RB-'+randomUUID().slice(0,8).toUpperCase(),ticket:owner?null:hash(b.ticket),requestKey:hash(b.key),version:1};db.rows.unshift(row)}
         }
-        if(!vendor.test)wa.enqueue(db,row);
+        if(!passwordAccess)wa.enqueue(db,row);
         return {row:publicRow(row)};
       });
-      try{if(!vendor.test)await wa.dispatch(store)}catch{/* The saved queue is retried by the diary or scheduled task. */}
+      try{if(!passwordAccess)await wa.dispatch(store)}catch{/* The saved queue is retried by the diary or scheduled task. */}
     }else fail(404,'Unknown action.');
     res.status(200).json(out);
   }catch(e){if(!e.status)console.error('Booking service:',e.name);res.status(e.status||503).json({error:e.status?e.message:'The studio service is temporarily unavailable. Please retry.'})}

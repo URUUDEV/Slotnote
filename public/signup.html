@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#422635"><title>Create your studio | Slotnote</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/signup.css"></head>
+<body><header class="top"><div class="topin"><div class="brand"><span class="platform-mark" aria-hidden="true">S</span>Slotnote</div><span class="sub">Studio setup</span></div></header>
+<main class="onboard">
+<section class="setup-card">
+<p class="ey" id="position">Step 1 of 3</p><h1 id="heading">Create your studio</h1>
+<form id="setup" method="post" novalidate>
+<fieldset data-step="0"><legend class="visually">Your studio</legend>
+<label>Business name<input id="business" required maxlength="70" autocomplete="organization" placeholder="e.g. Copperline Barber Studio"></label>
+<label>Studio location<input id="location" required maxlength="100" placeholder="Area or address, town"></label>
+<label>Your booking link<span class="slug-input"><span>/book/</span><input id="slug" required minlength="3" maxlength="55" pattern="[a-z0-9]+(\-[a-z0-9]+)*" autocapitalize="none" spellcheck="false"></span></label>
+</fieldset>
+<fieldset data-step="1" hidden><legend class="visually">Services and hours</legend>
+<div class="fields"><label>Open daily at<input type="time" id="open" required value="09:00" step="1800"></label><label>Close daily at<input type="time" id="close" required value="17:00" step="1800"></label></div>
+<div id="services"></div><button type="button" id="add-service">+ Add a service</button>
+<label>Deposit per appointment (K)<input id="deposit" type="number" required value="0" min="0" max="1000000" step="1"></label><p class="sub">Choose 0 to accept bookings without a deposit.</p>
+</fieldset>
+<fieldset data-step="2" hidden><legend class="visually">Owner account</legend>
+<p class="muted">Use these details to sign in to your private booking diary.</p>
+<label>Your phone number<input id="phone" type="tel" required maxlength="25" autocomplete="username" placeholder="+260 …"></label>
+<label>Create a password<input id="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label><p class="sub">At least 12 characters.</p>
+<label id="verify-field" hidden>WhatsApp verification code<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+</fieldset>
+<p role="alert" class="err" id="issue"></p><div class="actions"><button type="button" id="back" hidden>Back</button><button class="btn" id="continue" type="submit" disabled>Continue →</button></div>
+</form>
+<div id="success" hidden><p>Your public page is ready. Send it to customers to start receiving requests.</p>
+<label>Customer booking link<input id="share-link" readonly></label>
+<div class="actions"><button id="copy">Copy link</button><a id="wa" target="_blank" rel="noopener noreferrer">Share on WhatsApp ↗</a></div>
+<div class="actions"><a class="btn action-link" id="owner">Open my dashboard →</a><a id="preview">View booking page</a></div><p class="sub" id="saved"></p>
+</div></section>
+<aside class="studio-preview" aria-label="Booking page preview"><p class="ey">Your booking page</p><div class="preview-mark" id="mark">S</div><h2 id="preview-name">Your studio</h2><p id="preview-location"></p><hr class="rule"><div id="preview-menu"></div><p id="preview-hours"></p><p class="sub" id="preview-deposit"></p></aside>
+</main><template id="service-template"><div class="service-entry"><label>Service name<input class="service-name" required maxlength="70" placeholder="e.g. Classic cut"></label><div class="fields"><label>Price (K)<input type="number" class="price" min="1" max="1000000" step="1" required></label><label>Duration<select class="duration"><option value="30">30 min</option><option value="60">1 hour</option><option value="90">1 hr 30 min</option><option value="120">2 hours</option><option value="150">2 hr 30 min</option><option value="180">3 hours</option></select></label></div><button type="button" class="link remove">Remove service</button></div></template><script type="module" src="/signup.js"></script></body></html>

@@ -28,6 +28,10 @@
   ],
   "rewrites": [
     {
+      "source": "/signup",
+      "destination": "/signup.html"
+    },
+    {
       "source": "/book/:vendor",
       "destination": "/index.html"
     },
